@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %></title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav class="sidebar">
+        <div class="logo">
+            <i class="fas fa-print"></i>
+            <span>PrintPro</span>
+        </div>
+        <ul class="nav-links">
+            <li class="<%= title.includes('Dashboard') ? 'active' : '' %>">
+                <a href="/"><i class="fas fa-home"></i> Dashboard</a>
+            </li>
+            <li class="<%= title.includes('Orden') ? 'active' : '' %>">
+                <a href="/ordenes"><i class="fas fa-clipboard-list"></i> Órdenes</a>
+            </li>
+            <li class="<%= title.includes('Nueva') ? 'active' : '' %>">
+                <a href="/ordenes/nueva"><i class="fas fa-plus-circle"></i> Nueva Orden</a>
+            </li>
+            <li class="<%= title.includes('Cliente') ? 'active' : '' %>">
+                <a href="/clientes"><i class="fas fa-users"></i> Clientes</a>
+            </li>
+            <li>
+                <a href="#"><i class="fas fa-chart-bar"></i> Reportes</a>
+            </li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        <header class="top-bar">
+            <h1><%= title %></h1>
+            <div class="user-info">
+                <span><i class="fas fa-user-circle"></i> Admin</span>
+            </div>
+        </header>
+        
+        <div class="content">
+            <%- body %>
+        </div>
+    </main>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>

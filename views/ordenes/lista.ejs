@@ -1,0 +1,74 @@
+<div class="filters">
+    <form method="GET" class="filter-form">
+        <div class="form-group">
+            <input type="text" name="busqueda" placeholder="Buscar orden o cliente..." 
+                   value="<%= filtros.busqueda || '' %>">
+        </div>
+        <div class="form-group">
+            <select name="estado">
+                <option value="">Todos los estados</option>
+                <option value="cotizacion" <%= filtros.estado === 'cotizacion' ? 'selected' : '' %>>Cotización</option>
+                <option value="confirmada" <%= filtros.estado === 'confirmada' ? 'selected' : '' %>>Confirmada</option>
+                <option value="en_diseno" <%= filtros.estado === 'en_diseno' ? 'selected' : '' %>>En Diseño</option>
+                <option value="en_produccion" <%= filtros.estado === 'en_produccion' ? 'selected' : '' %>>En Producción</option>
+                <option value="terminada" <%= filtros.estado === 'terminada' ? 'selected' : '' %>>Terminada</option>
+                <option value="entregada" <%= filtros.estado === 'entregada' ? 'selected' : '' %>>Entregada</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <input type="date" name="fecha_inicio" value="<%= filtros.fecha_inicio || '' %>">
+        </div>
+        <div class="form-group">
+            <input type="date" name="fecha_fin" value="<%= filtros.fecha_fin || '' %>">
+        </div>
+        <button type="submit" class="btn btn-primary">Filtrar</button>
+        <a href="/ordenes/nueva" class="btn btn-success"><i class="fas fa-plus"></i> Nueva Orden</a>
+    </form>
+</div>
+
+<div class="stats-bar">
+    <span>Total: <strong><%= stats.total %></strong></span>
+    <span>Cotizaciones: <strong><%= stats.cotizaciones %></strong></span>
+    <span>En Producción: <strong><%= stats.en_produccion %></strong></span>
+    <span>Terminadas: <strong><%= stats.terminadas %></strong></span>
+</div>
+
+<div class="table-responsive">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>N° Orden</th>
+                <th>Cliente</th>
+                <th>Fecha</th>
+                <th>Entrega</th>
+                <th>Total</th>
+                <th>Estado</th>
+                <th>Prioridad</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            <% ordenes.forEach(orden => { %>
+                <tr>
+                    <td><strong><%= orden.numero_orden %></strong></td>
+                    <td>
+                        <%= orden.cliente_nombre %>
+                        <% if (orden.empresa) { %>
+                            <small>(<%= orden.empresa %>)</small>
+                        <% } %>
+                    </td>
+                    <td><%= moment(orden.created_at).format('DD/MM/YYYY') %></td>
+                    <td><%= orden.fecha_entrega ? moment(orden.fecha_entrega).format('DD/MM/YYYY') : '-' %></td>
+                    <td>$<%= parseFloat(orden.total).toFixed(2) %></td>
+                    <td><span class="badge badge-<%= orden.estado %>"><%= orden.estado.replace('_', ' ') %></span></td>
+                    <td><span class="priority priority-<%= orden.prioridad %>"><%= orden.prioridad %></span></td>
+                    <td>
+                        <a href="/ordenes/<%= orden.id %>" class="btn btn-sm btn-info">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                    </td>
+                </tr>
+            <% }) %>
+        </tbody>
+    </table>
+</div>

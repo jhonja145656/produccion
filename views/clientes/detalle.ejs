@@ -1,0 +1,160 @@
+<div class="page-header">
+    <div>
+        <h1><i class="fas fa-user"></i> <%= cliente.nombre %></h1>
+        <% if (cliente.empresa) { %>
+            <p class="text-muted"><%= cliente.empresa %></p>
+        <% } %>
+    </div>
+    <div>
+        <button class="btn btn-warning" onclick="window.location.href='/clientes'">
+            <i class="fas fa-arrow-left"></i> Volver
+        </button>
+        <button class="btn btn-primary" onclick="editClient(<%= cliente.id %>)">
+            <i class="fas fa-edit"></i> Editar
+        </button>
+    </div>
+</div>
+
+<div class="detail-grid">
+    <div class="detail-card">
+        <h4><i class="fas fa-info-circle"></i> Información de Contacto</h4>
+        <div class="info-list">
+            <div class="info-item">
+                <span class="label">Teléfono:</span>
+                <span class="value"><%= cliente.telefono || 'No registrado' %></span>
+            </div>
+            <div class="info-item">
+                <span class="label">Email:</span>
+                <span class="value"><%= cliente.email || 'No registrado' %></span>
+            </div>
+            <div class="info-item">
+                <span class="label">RFC:</span>
+                <span class="value"><%= cliente.rfc || 'No registrado' %></span>
+            </div>
+            <div class="info-item">
+                <span class="label">Dirección:</span>
+                <span class="value"><%= cliente.direccion || 'No registrada' %></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="detail-card">
+        <h4><i class="fas fa-tag"></i> Clasificación</h4>
+        <div class="info-list">
+            <div class="info-item">
+                <span class="label">Tipo de cliente:</span>
+                <span class="badge badge-<%= cliente.tipo_cliente %> badge-lg">
+                    <%= cliente.tipo_cliente.toUpperCase() %>
+                </span>
+            </div>
+            <div class="info-item">
+                <span class="label">Fecha de registro:</span>
+                <span class="value"><%= moment(cliente.created_at).format('DD/MM/YYYY HH:mm') %></span>
+            </div>
+            <div class="info-item">
+                <span class="label">Total de órdenes:</span>
+                <span class="value"><strong><%= ordenes.length %></strong></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="detail-section">
+    <h3><i class="fas fa-clipboard-list"></i> Historial de Órdenes</h3>
+    
+    <% if (ordenes.length > 0) { %>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>N° Orden</th>
+                        <th>Fecha</th>
+                        <th>Entrega</th>
+                        <th>Productos</th>
+                        <th>Total</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% ordenes.forEach(orden => { %>
+                        <tr>
+                            <td><strong><%= orden.numero_orden %></strong></td>
+                            <td><%= moment(orden.created_at).format('DD/MM/YYYY') %></td>
+                            <td><%= orden.fecha_entrega ? moment(orden.fecha_entrega).format('DD/MM/YYYY') : '-' %></td>
+                            <td><%= orden.productos_count %> productos</td>
+                            <td>$<%= parseFloat(orden.total).toFixed(2) %></td>
+                            <td>
+                                <span class="badge badge-<%= orden.estado %>">
+                                    <%= orden.estado.replace('_', ' ') %>
+                                </span>
+                            </td>
+                            <td>
+                                <a href="/ordenes/<%= orden.id %>" class="btn btn-sm btn-info">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+    <% } else { %>
+        <div class="empty-state">
+            <i class="fas fa-inbox"></i>
+            <p>Este cliente no tiene órdenes registradas</p>
+            <a href="/ordenes/nueva" class="btn btn-primary">Crear primera orden</a>
+        </div>
+    <% } %>
+</div>
+
+<script>
+function editClient(id) {
+    window.location.href = `/clientes?id=${id}&edit=true`;
+}
+</script>
+
+<style>
+.info-list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.info-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.info-item:last-child {
+    border-bottom: none;
+}
+
+.label {
+    color: var(--secondary);
+    font-weight: 500;
+}
+
+.value {
+    color: var(--dark);
+    font-weight: 600;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--secondary);
+}
+
+.empty-state i {
+    font-size: 48px;
+    margin-bottom: 15px;
+    opacity: 0.5;
+}
+
+.empty-state p {
+    margin-bottom: 20px;
+}
+</style>

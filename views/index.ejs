@@ -1,0 +1,68 @@
+<div class="dashboard-stats">
+    <div class="stat-card primary">
+        <i class="fas fa-clipboard-list"></i>
+        <div>
+            <h3><%= stats.total_ordenes %></h3>
+            <p>Órdenes del Mes</p>
+        </div>
+    </div>
+    <div class="stat-card warning">
+        <i class="fas fa-clock"></i>
+        <div>
+            <h3><%= stats.cotizaciones_pendientes %></h3>
+            <p>Cotizaciones Pendientes</p>
+        </div>
+    </div>
+    <div class="stat-card info">
+        <i class="fas fa-cogs"></i>
+        <div>
+            <h3><%= stats.en_produccion %></h3>
+            <p>En Producción</p>
+        </div>
+    </div>
+    <div class="stat-card success">
+        <i class="fas fa-check-circle"></i>
+        <div>
+            <h3><%= stats.terminadas_hoy %></h3>
+            <p>Terminadas Hoy</p>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <div class="panel">
+        <h2><i class="fas fa-exclamation-triangle"></i> Órdenes Urgentes</h2>
+        <% if (urgentes.length > 0) { %>
+            <div class="order-list">
+                <% urgentes.forEach(orden => { %>
+                    <div class="order-item urgent">
+                        <div class="order-info">
+                            <strong><%= orden.numero_orden %></strong>
+                            <span><%= orden.cliente_nombre %></span>
+                            <small>Entrega: <%= moment(orden.fecha_entrega).format('DD/MM/YYYY') %></small>
+                        </div>
+                        <a href="/ordenes/<%= orden.id %>" class="btn btn-sm">Ver</a>
+                    </div>
+                <% }) %>
+            </div>
+        <% } else { %>
+            <p class="empty">No hay órdenes urgentes pendientes</p>
+        <% } %>
+    </div>
+
+    <div class="panel">
+        <h2><i class="fas fa-history"></i> Órdenes Recientes</h2>
+        <div class="order-list">
+            <% ordenesRecientes.forEach(orden => { %>
+                <div class="order-item">
+                    <div class="order-info">
+                        <strong><%= orden.numero_orden %></strong>
+                        <span><%= orden.cliente_nombre %></span>
+                        <span class="badge badge-<%= orden.estado %>"><%= orden.estado %></span>
+                    </div>
+                    <a href="/ordenes/<%= orden.id %>" class="btn btn-sm">Ver</a>
+                </div>
+            <% }) %>
+        </div>
+    </div>
+</div>

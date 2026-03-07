@@ -1,0 +1,297 @@
+<div class="order-form-container">
+    <form id="ordenForm" class="order-form">
+        <div class="form-section">
+            <h3>Información General</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>N° Orden</label>
+                    <input type="text" name="numero_orden" value="<%= numeroOrden %>" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Fecha de Entrega *</label>
+                    <input type="date" name="fecha_entrega" required>
+                </div>
+                <div class="form-group">
+                    <label>Prioridad</label>
+                    <select name="prioridad">
+                        <option value="baja">Baja</option>
+                        <option value="media" selected>Media</option>
+                        <option value="alta">Alta</option>
+                        <option value="urgente">Urgente</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group client-search">
+                    <label>Cliente *</label>
+                    <div class="search-box">
+                        <input type="hidden" name="cliente_id" id="clienteId" required>
+                        <input type="text" id="clienteSearch" placeholder="Buscar cliente..." autocomplete="off">
+                        <button type="button" class="btn btn-secondary" onclick="openClientModal()">
+                            <i class="fas fa-plus"></i> Nuevo
+                        </button>
+                    </div>
+                    <div id="clienteResults" class="search-results"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h3>Productos</h3>
+            <div id="productosContainer">
+                <!-- Productos se agregan dinámicamente -->
+            </div>
+            
+            <button type="button" class="btn btn-secondary" onclick="agregarProducto()">
+                <i class="fas fa-plus"></i> Agregar Producto
+            </button>
+        </div>
+
+        <div class="form-section">
+            <h3>Totales</h3>
+            <div class="totals">
+                <div class="total-row">
+                    <span>Subtotal:</span>
+                    <strong id="subtotal">$0.00</strong>
+                </div>
+                <div class="total-row">
+                    <span>IVA (16%):</span>
+                    <strong id="iva">$0.00</strong>
+                </div>
+                <div class="total-row total-final">
+                    <span>Total:</span>
+                    <strong id="total">$0.00</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h3>Notas</h3>
+            <textarea name="notas" rows="3" placeholder="Instrucciones especiales..."></textarea>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-lg">
+                <i class="fas fa-save"></i> Guardar Orden
+            </button>
+            <a href="/ordenes" class="btn btn-secondary btn-lg">Cancelar</a>
+        </div>
+    </form>
+</div>
+
+<!-- Modal Nuevo Cliente -->
+<div id="clientModal" class="modal">
+    <div class="modal-content">
+        <h3>Nuevo Cliente Rápido</h3>
+        <div class="form-group">
+            <label>Nombre *</label>
+            <input type="text" id="newClientName" required>
+        </div>
+        <div class="form-group">
+            <label>Teléfono</label>
+            <input type="tel" id="newClientPhone">
+        </div>
+        <div class="form-group">
+            <label>Email</label>
+            <input type="email" id="newClientEmail">
+        </div>
+        <div class="form-group">
+            <label>Empresa</label>
+            <input type="text" id="newClientCompany">
+        </div>
+        <div class="modal-actions">
+            <button onclick="saveClient()" class="btn btn-primary">Guardar</button>
+            <button onclick="closeClientModal()" class="btn btn-secondary">Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const productosDisponibles = <%- JSON.stringify(productos) %>;
+
+function agregarProducto() {
+    const container = document.getElementById('productosContainer');
+    const index = container.children.length;
+    
+    const div = document.createElement('div');
+    div.className = 'producto-row';
+    div.innerHTML = `
+        <div class="form-row">
+            <div class="form-group">
+                <label>Producto</label>
+                <select name="producto_id" onchange="updateProducto(this)" required>
+                    <option value="">Seleccionar...</option>
+                    ${productosDisponibles.map(p => `<option value="${p.id}" data-precio="${p.precio_base}" data-categoria="${p.categoria}">${p.nombre} - $${p.precio_base}/${p.unidad_medida}</option>`).join('')}
+                </select>
+            </div>
+            <div class="form-group small">
+                <label>Ancho (m)</label>
+                <input type="number" step="0.01" name="ancho" value="1" onchange="calcularTotal(this)" required>
+            </div>
+            <div class="form-group small">
+                <label>Alto (m)</label>
+                <input type="number" step="0.01" name="alto" value="1" onchange="calcularTotal(this)" required>
+            </div>
+            <div class="form-group small">
+                <label>Cant.</label>
+                <input type="number" name="cantidad" value="1" min="1" onchange="calcularTotal(this)" required>
+            </div>
+            <div class="form-group small">
+                <label>Precio</label>
+                <input type="number" step="0.01" name="precio" readonly>
+            </div>
+            <div class="form-group small">
+                <label>Total</label>
+                <input type="number" step="0.01" name="total" readonly>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.parentElement.remove(); calcularTotales();">
+                <i class="fas fa-trash"></i>
+            </button>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <input type="text" name="descripcion" placeholder="Descripción detallada...">
+            </div>
+            <div class="form-group">
+                <input type="text" name="material" placeholder="Material específico...">
+            </div>
+            <div class="form-group">
+                <input type="text" name="acabados" placeholder="Acabados (ojillos, solapa, etc.)...">
+            </div>
+        </div>
+    `;
+    container.appendChild(div);
+}
+
+function updateProducto(select) {
+    const option = select.selectedOptions[0];
+    const precio = parseFloat(option.dataset.precio) || 0;
+    const row = select.closest('.producto-row');
+    row.querySelector('[name="precio"]').value = precio.toFixed(2);
+    calcularTotal(select);
+}
+
+function calcularTotal(element) {
+    const row = element.closest('.producto-row');
+    const ancho = parseFloat(row.querySelector('[name="ancho"]').value) || 0;
+    const alto = parseFloat(row.querySelector('[name="alto"]').value) || 0;
+    const cantidad = parseInt(row.querySelector('[name="cantidad"]').value) || 0;
+    const precio = parseFloat(row.querySelector('[name="precio"]').value) || 0;
+    
+    const metros = ancho * alto;
+    const total = metros * cantidad * precio;
+    
+    row.querySelector('[name="total"]').value = total.toFixed(2);
+    calcularTotales();
+}
+
+function calcularTotales() {
+    const totales = document.querySelectorAll('[name="total"]');
+    let subtotal = 0;
+    totales.forEach(t => subtotal += parseFloat(t.value) || 0);
+    
+    const iva = subtotal * 0.16;
+    const total = subtotal + iva;
+    
+    document.getElementById('subtotal').textContent = '$' + subtotal.toFixed(2);
+    document.getElementById('iva').textContent = '$' + iva.toFixed(2);
+    document.getElementById('total').textContent = '$' + total.toFixed(2);
+}
+
+// Búsqueda de clientes
+document.getElementById('clienteSearch').addEventListener('input', async (e) => {
+    const query = e.target.value;
+    if (query.length < 2) return;
+    
+    const res = await fetch(`/clientes/api/buscar?q=${query}`);
+    const clientes = await res.json();
+    
+    const results = document.getElementById('clienteResults');
+    results.innerHTML = clientes.map(c => `
+        <div onclick="selectClient(${c.id}, '${c.nombre} ${c.empresa ? '('+c.empresa+')' : ''}')">
+            ${c.nombre} ${c.empresa ? '- ' + c.empresa : ''}
+        </div>
+    `).join('');
+    results.style.display = 'block';
+});
+
+function selectClient(id, nombre) {
+    document.getElementById('clienteId').value = id;
+    document.getElementById('clienteSearch').value = nombre;
+    document.getElementById('clienteResults').style.display = 'none';
+}
+
+// Modal cliente
+function openClientModal() {
+    document.getElementById('clientModal').style.display = 'block';
+}
+
+function closeClientModal() {
+    document.getElementById('clientModal').style.display = 'none';
+}
+
+async function saveClient() {
+    const data = {
+        nombre: document.getElementById('newClientName').value,
+        telefono: document.getElementById('newClientPhone').value,
+        email: document.getElementById('newClientEmail').value,
+        empresa: document.getElementById('newClientCompany').value
+    };
+    
+    const res = await fetch('/clientes/api/crear', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    });
+    
+    const cliente = await res.json();
+    selectClient(cliente.id, cliente.nombre + (cliente.empresa ? ' ('+cliente.empresa+')' : ''));
+    closeClientModal();
+}
+
+// Submit form
+document.getElementById('ordenForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const productos = [];
+    document.querySelectorAll('.producto-row').forEach(row => {
+        productos.push({
+            producto_id: row.querySelector('[name="producto_id"]').value,
+            descripcion: row.querySelector('[name="descripcion"]').value,
+            ancho: row.querySelector('[name="ancho"]').value,
+            alto: row.querySelector('[name="alto"]').value,
+            cantidad: row.querySelector('[name="cantidad"]').value,
+            material: row.querySelector('[name="material"]').value,
+            acabados: row.querySelector('[name="acabados"]').value,
+            precio: row.querySelector('[name="precio"]').value,
+            total: row.querySelector('[name="total"]').value
+        });
+    });
+    
+    const data = {
+        numero_orden: document.querySelector('[name="numero_orden"]').value,
+        cliente_id: document.getElementById('clienteId').value,
+        fecha_entrega: document.querySelector('[name="fecha_entrega"]').value,
+        prioridad: document.querySelector('[name="prioridad"]').value,
+        notas: document.querySelector('[name="notas"]').value,
+        productos
+    };
+    
+    const res = await fetch('/ordenes/crear', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    });
+    
+    const result = await res.json();
+    if (result.success) {
+        window.location.href = `/ordenes/${result.orden_id}`;
+    } else {
+        alert('Error al crear la orden');
+    }
+});
+
+// Agregar primer producto por defecto
+agregarProducto();
+</script>

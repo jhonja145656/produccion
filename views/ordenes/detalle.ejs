@@ -1,0 +1,149 @@
+<div class="order-detail">
+    <div class="order-header">
+        <div>
+            <h2>Orden <%= orden.numero_orden %></h2>
+            <p class="text-muted">Creada el <%= moment(orden.created_at).format('DD/MM/YYYY HH:mm') %></p>
+        </div>
+        <div class="order-actions">
+            <span class="badge badge-<%= orden.estado %> badge-lg"><%= orden.estado.replace('_', ' ') %></span>
+            <span class="priority priority-<%= orden.prioridad %>"><%= orden.prioridad %></span>
+        </div>
+    </div>
+
+    <div class="detail-grid">
+        <div class="detail-card">
+            <h4>Cliente</h4>
+            <p><strong><%= orden.nombre %></strong></p>
+            <% if (orden.empresa) { %><p><%= orden.empresa %></p><% } %>
+            <p><i class="fas fa-phone"></i> <%= orden.telefono || 'N/A' %></p>
+            <p><i class="fas fa-envelope"></i> <%= orden.email || 'N/A' %></p>
+        </div>
+
+        <div class="detail-card">
+            <h4>Información</h4>
+            <p><strong>Vendedor:</strong> <%= orden.vendedor_nombre %></p>
+            <p><strong>Fecha Entrega:</strong> <%= orden.fecha_entrega ? moment(orden.fecha_entrega).format('DD/MM/YYYY') : 'Por definir' %></p>
+            <p><strong>Total:</strong> <span class="price">$<%= parseFloat(orden.total).toFixed(2) %></span></p>
+        </div>
+    </div>
+
+    <div class="detail-section">
+        <h3>Productos</h3>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>Descripción</th>
+                    <th>Dimensiones</th>
+                    <th>Cant.</th>
+                    <th>Precio Unit.</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% detalles.forEach(d => { %>
+                    <tr>
+                        <td>
+                            <strong><%= d.producto_nombre %></strong>
+                            <br><small class="text-muted"><%= d.categoria %></small>
+                        </td>
+                        <td><%= d.descripcion || '-' %></td>
+                        <td><%= d.ancho %>m × <%= d.alto %>m</td>
+                        <td><%= d.cantidad %></td>
+                        <td>$<%= parseFloat(d.precio_unitario).toFixed(2) %></td>
+                        <td>$<%= parseFloat(d.total_linea).toFixed(2) %></td>
+                    </tr>
+                <% }) %>
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="5" class="text-right"><strong>Subtotal:</strong></td>
+                    <td>$<%= parseFloat(orden.subtotal).toFixed(2) %></td>
+                </tr>
+                <tr>
+                    <td colspan="5" class="text-right"><strong>IVA:</strong></td>
+                    <td>$<%= parseFloat(orden.iva).toFixed(2) %></td>
+                </tr>
+                <tr class="total-row">
+                    <td colspan="5" class="text-right"><strong>Total:</strong></td>
+                    <td><strong>$<%= parseFloat(orden.total).toFixed(2) %></strong></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <% if (orden.notas) { %>
+        <div class="detail-section">
+            <h3>Notas</h3>
+            <div class="notes-box"><%= orden.notas %></div>
+        </div>
+    <% } %>
+
+    <div class="detail-section">
+        <h3>Cambiar Estado</h3>
+        <div class="status-flow">
+            <% const estados = ['cotizacion', 'confirmada', 'en_diseno', 'en_produccion', 'terminada', 'entregada']; %>
+            <% estados.forEach((est, idx) => { %>
+                <button class="status-btn <%= orden.estado === est ? 'active' : '' %> <%= estados.indexOf(orden.estado) > idx ? 'completed' : '' %>" 
+                        onclick="cambiarEstado('<%= est %>')"
+                        <%= estados.indexOf(orden.estado) < idx ? 'disabled' : '' %>>
+                    <%= est.replace('_', ' ') %>
+                </button>
+                <% if (idx < estados.length - 1) { %><i class="fas fa-arrow-right"></i><% } %>
+            <% }) %>
+        </div>
+        <div id="statusComment" style="display:none; margin-top: 15px;">
+            <textarea id="commentText" placeholder="Comentario sobre el cambio de estado..." rows="2"></textarea>
+            <button onclick="confirmarCambio()" class="btn btn-primary">Confirmar</button>
+            <button onclick="cancelarCambio()" class="btn btn-secondary">Cancelar</button>
+        </div>
+    </div>
+
+    <div class="detail-section">
+        <h3>Bitácora de Seguimiento</h3>
+        <div class="timeline">
+            <% seguimiento.forEach(s => { %>
+                <div class="timeline-item">
+                    <div class="timeline-marker"></div>
+                    <div class="timeline-content">
+                        <h5><%= s.estado_nuevo.replace('_', ' ') %></h5>
+                        <p class="text-muted">
+                            <%= s.usuario_nombre %> - <%= moment(s.created_at).format('DD/MM/YYYY HH:mm') %>
+                        </p>
+                        <% if (s.comentario) { %>
+                            <p><%= s.comentario %></p>
+                        <% } %>
+                    </div>
+                </div>
+            <% }) %>
+        </div>
+    </div>
+</div>
+
+<script>
+let nuevoEstado = '';
+
+function cambiarEstado(estado) {
+    nuevoEstado = estado;
+    document.getElementById('statusComment').style.display = 'block';
+}
+
+function cancelarCambio() {
+    document.getElementById('statusComment').style.display = 'none';
+    nuevoEstado = '';
+}
+
+async function confirmarCambio() {
+    const comentario = document.getElementById('commentText').value;
+    
+    const res = await fetch(`/ordenes/<%= orden.id %>/estado`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ estado: nuevoEstado, comentario })
+    });
+    
+    if (res.ok) {
+        window.location.reload();
+    }
+}
+</script>

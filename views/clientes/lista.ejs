@@ -1,0 +1,319 @@
+<div class="page-header">
+    <h1><i class="fas fa-users"></i> Clientes</h1>
+    <button class="btn btn-primary" onclick="openModal()">
+        <i class="fas fa-plus"></i> Nuevo Cliente
+    </button>
+</div>
+
+<div class="filters">
+    <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Buscar cliente..." onkeyup="filterClients()">
+        <i class="fas fa-search"></i>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="data-table" id="clientsTable">
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Empresa</th>
+                <th>Teléfono</th>
+                <th>Email</th>
+                <th>Tipo</th>
+                <th>Fecha Registro</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            <% if (clientes && clientes.length > 0) { %>
+                <% clientes.forEach(cliente => { %>
+                    <tr data-id="<%= cliente.id %>">
+                        <td>
+                            <strong><%= cliente.nombre %></strong>
+                        </td>
+                        <td><%= cliente.empresa || '-' %></td>
+                        <td><%= cliente.telefono || '-' %></td>
+                        <td><%= cliente.email || '-' %></td>
+                        <td>
+                            <span class="badge badge-<%= cliente.tipo_cliente %>">
+                                <%= cliente.tipo_cliente %>
+                            </span>
+                        </td>
+                        <td><%= moment(cliente.created_at).format('DD/MM/YYYY') %></td>
+                        <td>
+                            <button class="btn btn-sm btn-info" onclick="viewClient(<%= cliente.id %>)" title="Ver detalle">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <button class="btn btn-sm btn-warning" onclick="editClient(<%= cliente.id %>)" title="Editar">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteClient(<%= cliente.id %>, '<%= cliente.nombre %>')" title="Eliminar">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                <% }) %>
+            <% } else { %>
+                <tr>
+                    <td colspan="7" class="text-center">No hay clientes registrados</td>
+                </tr>
+            <% } %>
+        </tbody>
+    </table>
+</div>
+
+<!-- Modal Cliente (Nuevo/Editar) -->
+<div id="clientModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modalTitle">Nuevo Cliente</h3>
+            <button class="close-btn" onclick="closeModal()">&times;</button>
+        </div>
+        <form id="clientForm" onsubmit="saveClient(event)">
+            <input type="hidden" id="clientId" name="id">
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Nombre completo *</label>
+                    <input type="text" name="nombre" id="nombre" required>
+                </div>
+                <div class="form-group">
+                    <label>Empresa</label>
+                    <input type="text" name="empresa" id="empresa">
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Teléfono</label>
+                    <input type="tel" name="telefono" id="telefono">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" name="email" id="email">
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>RFC</label>
+                    <input type="text" name="rfc" id="rfc">
+                </div>
+                <div class="form-group">
+                    <label>Tipo de cliente</label>
+                    <select name="tipo_cliente" id="tipo_cliente">
+                        <option value="regular">Regular</option>
+                        <option value="premium">Premium</option>
+                        <option value="corporativo">Corporativo</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>Dirección</label>
+                <textarea name="direccion" id="direccion" rows="2"></textarea>
+            </div>
+            
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+                <button type="submit" class="btn btn-primary" id="saveBtn">
+                    <i class="fas fa-save"></i> Guardar Cliente
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Confirmar Eliminación -->
+<div id="deleteModal" class="modal">
+    <div class="modal-content modal-small">
+        <div class="modal-header">
+            <h3><i class="fas fa-exclamation-triangle text-danger"></i> Confirmar Eliminación</h3>
+            <button class="close-btn" onclick="closeDeleteModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p>¿Estás seguro de que deseas eliminar al cliente <strong id="deleteClientName"></strong>?</p>
+            <p class="text-muted">Esta acción no se puede deshacer.</p>
+        </div>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" onclick="closeDeleteModal()">Cancelar</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+                <i class="fas fa-trash"></i> Sí, Eliminar
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+let editingId = null;
+let deletingId = null;
+
+// Abrir modal para nuevo cliente
+function openModal() {
+    editingId = null;
+    document.getElementById('modalTitle').textContent = 'Nuevo Cliente';
+    document.getElementById('clientForm').reset();
+    document.getElementById('clientId').value = '';
+    document.getElementById('clientModal').style.display = 'flex';
+}
+
+// Abrir modal para editar cliente
+async function editClient(id) {
+    editingId = id;
+    document.getElementById('modalTitle').textContent = 'Editar Cliente';
+    
+    try {
+        const res = await fetch(`/clientes/api/${id}`);
+        if (!res.ok) throw new Error('Error al cargar cliente');
+        
+        const cliente = await res.json();
+        
+        // Llenar formulario
+        document.getElementById('clientId').value = cliente.id;
+        document.getElementById('nombre').value = cliente.nombre || '';
+        document.getElementById('empresa').value = cliente.empresa || '';
+        document.getElementById('telefono').value = cliente.telefono || '';
+        document.getElementById('email').value = cliente.email || '';
+        document.getElementById('rfc').value = cliente.rfc || '';
+        document.getElementById('tipo_cliente').value = cliente.tipo_cliente || 'regular';
+        document.getElementById('direccion').value = cliente.direccion || '';
+        
+        document.getElementById('clientModal').style.display = 'flex';
+    } catch (error) {
+        console.error(error);
+        alert('Error al cargar datos del cliente');
+    }
+}
+
+// Cerrar modal
+function closeModal() {
+    document.getElementById('clientModal').style.display = 'none';
+    document.getElementById('clientForm').reset();
+    editingId = null;
+}
+
+// Guardar cliente (crear o actualizar)
+async function saveClient(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(e.target);
+    const data = Object.fromEntries(formData);
+    
+    // Eliminar campos vacíos opcionales
+    if (!data.empresa) delete data.empresa;
+    if (!data.email) delete data.email;
+    if (!data.telefono) delete data.telefono;
+    if (!data.direccion) delete data.direccion;
+    if (!data.rfc) delete data.rfc;
+    
+    try {
+        let url = '/clientes/api/crear';
+        let method = 'POST';
+        
+        // Si estamos editando, usar PUT
+        if (editingId) {
+            url = `/clientes/api/${editingId}`;
+            method = 'PUT';
+        }
+        
+        const res = await fetch(url, {
+            method: method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        
+        const result = await res.json();
+        
+        if (res.ok) {
+            window.location.reload();
+        } else {
+            alert(result.error || result.errors?.[0]?.msg || 'Error al guardar cliente');
+        }
+    } catch (error) {
+        console.error(error);
+        alert('Error de conexión');
+    }
+}
+
+// Ver detalle de cliente
+function viewClient(id) {
+    window.location.href = `/clientes/${id}`;
+}
+
+// Abrir modal de eliminación
+function deleteClient(id, nombre) {
+    deletingId = id;
+    document.getElementById('deleteClientName').textContent = nombre;
+    document.getElementById('deleteModal').style.display = 'flex';
+}
+
+// Cerrar modal de eliminación
+function closeDeleteModal() {
+    document.getElementById('deleteModal').style.display = 'none';
+    deletingId = null;
+}
+
+// Confirmar eliminación
+document.getElementById('confirmDeleteBtn').addEventListener('click', async function() {
+    if (!deletingId) return;
+    
+    try {
+        const res = await fetch(`/clientes/api/${deletingId}`, {
+            method: 'DELETE'
+        });
+        
+        const result = await res.json();
+        
+        if (res.ok) {
+            window.location.reload();
+        } else {
+            alert(result.error || 'Error al eliminar cliente');
+        }
+    } catch (error) {
+        console.error(error);
+        alert('Error de conexión');
+    }
+});
+
+// Filtrar clientes en la tabla
+function filterClients() {
+    const input = document.getElementById('searchInput');
+    const filter = input.value.toLowerCase();
+    const table = document.getElementById('clientsTable');
+    const tr = table.getElementsByTagName('tr');
+
+    for (let i = 1; i < tr.length; i++) {
+        const td = tr[i].getElementsByTagName('td');
+        let found = false;
+        for (let j = 0; j < td.length - 1; j++) {
+            if (td[j] && td[j].textContent.toLowerCase().indexOf(filter) > -1) {
+                found = true;
+                break;
+            }
+        }
+        tr[i].style.display = found ? '' : 'none';
+    }
+}
+
+// Cerrar modales al hacer click fuera
+window.onclick = function(event) {
+    const clientModal = document.getElementById('clientModal');
+    const deleteModal = document.getElementById('deleteModal');
+    
+    if (event.target === clientModal) {
+        closeModal();
+    }
+    if (event.target === deleteModal) {
+        closeDeleteModal();
+    }
+}
+
+// Cerrar con ESC
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeModal();
+        closeDeleteModal();
+    }
+});
+</script>
